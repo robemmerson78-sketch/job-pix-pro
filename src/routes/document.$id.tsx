@@ -61,6 +61,7 @@ function DocumentPage() {
       "",
       ...lines.map((m) => `• ${m.name} ×${m.qty} — ${fmt((m.qty || 0) * (m.price || 0))}`),
       `Labor: ${project.laborHours} hrs @ ${fmt(project.laborRate)} = ${fmt(t.labor)}`,
+      ...t.taxLines.map((line) => `${line.label} (${line.rate}%): ${fmt(line.amount)}`),
       `Total: ${fmt(t.total)}`,
     ].join("\n");
     try {
@@ -104,6 +105,7 @@ function DocumentPage() {
               {c.phone ? <div>{c.phone}</div> : null}
               {c.email ? <div>{c.email}</div> : null}
               {c.license ? <div>{c.license}</div> : null}
+              {c.taxRegistration ? <div>GST/HST registration: {c.taxRegistration}</div> : null}
             </div>
           </div>
           <div className="text-right">
@@ -202,10 +204,14 @@ function DocumentPage() {
             <span className="text-muted-foreground">Labor</span>
             <span>{fmt(t.labor)}</span>
           </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Tax / markup ({project.taxPercent}%)</span>
-            <span>{fmt(t.tax)}</span>
-          </div>
+          {t.taxLines.map((line) => (
+            <div className="flex justify-between gap-3" key={line.id}>
+              <span className="text-muted-foreground">
+                {line.label} ({line.rate}%)
+              </span>
+              <span>{fmt(line.amount)}</span>
+            </div>
+          ))}
           <div className="mt-3 flex items-baseline justify-between border-t-2 border-attention pt-3 text-primary">
             <span className="text-lg font-bold">Total</span>
             <span className="text-3xl font-extrabold">{fmt(t.total)}</span>

@@ -65,8 +65,9 @@ function Privacy() {
               </li>
             </ul>
             <p>
-              Your client's name and address, your business profile and logo, labour, tax and quote
-              notes are not included in these AI requests.
+              Your client's name and address, your business profile and logo, GST/HST registration
+              number, province and tax settings, labour, tax amounts and quote notes are not
+              included in these AI requests.
             </p>
             <p>
               These requests go through our server to the Lovable AI Gateway, which passes them to

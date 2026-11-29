@@ -4,6 +4,7 @@ import {
   type QuoteDefaults,
   type SupplierKey,
 } from "./settings";
+import { taxLinesFromDefaults, type ProvinceCode, type TaxLine } from "./tax";
 
 export type DocType = "quote" | "invoice";
 
@@ -59,7 +60,11 @@ export interface Project {
   materials: Material[];
   laborHours: number;
   laborRate: number;
+  /** Legacy combined tax/markup rate. Used only when taxLines is absent. */
   taxPercent: number;
+  /** Separate editable taxes for new jobs; absent on legacy jobs to preserve their totals. */
+  taxLines?: TaxLine[] | undefined;
+  province?: ProvinceCode | undefined;
   notes: string;
   /** Internal contractor job description / notes; never shown on the customer document. */
   jobNotes?: string;
@@ -85,6 +90,8 @@ export interface Contractor {
   email: string;
   address: string;
   license: string;
+  /** Optional business-entered registration number shown on documents; never inferred. */
+  taxRegistration?: string;
   logo?: string;
 }
 
@@ -93,6 +100,7 @@ export function emptyProject(
   defaults: QuoteDefaults = defaultQuoteDefaults,
 ): Project {
   const now = Date.now();
+  const taxLines = taxLinesFromDefaults(defaults);
   return {
     id: crypto.randomUUID(),
     name,
@@ -108,7 +116,9 @@ export function emptyProject(
     materials: [],
     laborHours: 0,
     laborRate: defaults.laborRate,
-    taxPercent: defaults.taxPercent,
+    taxPercent: taxLines.reduce((sum, line) => sum + line.rate, 0),
+    taxLines,
+    province: defaults.province,
     notes: "",
     paymentTerms: defaults.paymentTerms,
     validityDays: defaults.validityDays,
@@ -117,14 +127,37 @@ export function emptyProject(
   };
 }
 
+export interface CalculatedTax {
+  id: string;
+  label: string;
+  rate: number;
+  amount: number;
+}
+
 export function totals(p: Project) {
   const materials = p.materials
     .filter(isBillable)
     .reduce((s, m) => s + (Number(m.qty) || 0) * (Number(m.price) || 0), 0);
   const labor = (Number(p.laborHours) || 0) * (Number(p.laborRate) || 0);
   const subtotal = materials + labor;
-  const tax = subtotal * ((Number(p.taxPercent) || 0) / 100);
-  return { materials, labor, subtotal, tax, total: subtotal + tax };
+  // Missing taxLines means a pre-Phase-2 job: keep its combined tax/markup calculation exactly.
+  const taxLines: CalculatedTax[] = p.taxLines
+    ? p.taxLines
+        .map((line) => {
+          const rate = Math.max(0, Number(line.rate) || 0);
+          return { id: line.id, label: line.label, rate, amount: subtotal * (rate / 100) };
+        })
+        .filter((line) => line.rate > 0)
+    : [
+        {
+          id: "legacy",
+          label: "Tax / markup",
+          rate: Math.max(0, Number(p.taxPercent) || 0),
+          amount: subtotal * (Math.max(0, Number(p.taxPercent) || 0) / 100),
+        },
+      ];
+  const tax = taxLines.reduce((sum, line) => sum + line.amount, 0);
+  return { materials, labor, subtotal, taxLines, tax, total: subtotal + tax };
 }
 
 export const money = (n: number, currency?: string) =>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { isProvinceCode, type TaxDefaults } from "./tax";
 
 export type ThemeChoice = "system" | "light" | "dark";
 export type CurrencyCode = "CAD" | "USD";
@@ -23,10 +24,13 @@ export interface Preferences {
   keepSharpPhotos: boolean;
   /** Single supplier that material pricing is based on. */
   supplier: SupplierKey;
+  /** True after the lightweight first-use guide is saved or dismissed. */
+  onboardingComplete: boolean;
 }
 
-export interface QuoteDefaults {
+export interface QuoteDefaults extends TaxDefaults {
   laborRate: number;
+  /** Legacy combined tax/markup default, retained for older jobs and backups. */
   taxPercent: number;
   paymentTerms: string;
   validityDays: number;
@@ -42,11 +46,15 @@ export const defaultPreferences: Preferences = {
   units: "imperial",
   keepSharpPhotos: true,
   supplier: "homehardware",
+  onboardingComplete: false,
 };
 
 export const defaultQuoteDefaults: QuoteDefaults = {
   laborRate: 65,
   taxPercent: 5,
+  province: "",
+  gstHstRate: 5,
+  provincialTaxRate: 0,
   paymentTerms: "Net 15 — payable on completion",
   validityDays: 30,
   depositPercent: 0,
@@ -80,7 +88,16 @@ export function loadQuoteDefaults(): QuoteDefaults {
   if (!isBrowser()) return defaultQuoteDefaults;
   try {
     const raw = window.localStorage.getItem(DEFAULTS_KEY);
-    return raw ? { ...defaultQuoteDefaults, ...JSON.parse(raw) } : defaultQuoteDefaults;
+    if (!raw) return defaultQuoteDefaults;
+    const saved = { ...defaultQuoteDefaults, ...JSON.parse(raw) } as QuoteDefaults;
+    const rate = (value: number, fallback: number) =>
+      Number.isFinite(value) && value >= 0 ? value : fallback;
+    return {
+      ...saved,
+      province: isProvinceCode(saved.province) ? saved.province : "",
+      gstHstRate: rate(saved.gstHstRate, defaultQuoteDefaults.gstHstRate),
+      provincialTaxRate: rate(saved.provincialTaxRate, defaultQuoteDefaults.provincialTaxRate),
+    };
   } catch {
     return defaultQuoteDefaults;
   }

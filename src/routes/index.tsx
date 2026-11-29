@@ -13,6 +13,7 @@ import {
 import { toast } from "sonner";
 
 import { AppHeader } from "@/components/AppHeader";
+import { FirstUseSetup } from "@/components/FirstUseSetup";
 import { StoredPhoto } from "@/components/StoredPhoto";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,7 +32,7 @@ import {
   loadProjects,
   upsertProject,
 } from "@/lib/storage";
-import { loadQuoteDefaults, useCurrency } from "@/lib/settings";
+import { loadQuoteDefaults, useHydratedPreferences } from "@/lib/settings";
 import { emptyProject, money, totals, type Project } from "@/lib/types";
 
 export const Route = createFileRoute("/")({
@@ -57,7 +58,8 @@ export const Route = createFileRoute("/")({
 
 function Home() {
   const navigate = useNavigate();
-  const currency = useCurrency();
+  const prefs = useHydratedPreferences();
+  const currency = prefs.currency;
   const [projects, setProjects] = useState<Project[]>([]);
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
@@ -95,6 +97,8 @@ function Home() {
         <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
           Photos in, priced quote out. Everything stays on this device.
         </p>
+
+        {!prefs.onboardingComplete ? <FirstUseSetup /> : null}
 
         <section
           aria-label="Job summary"

@@ -36,6 +36,8 @@ import { isPhotoRef, refId, resolvePhotos } from "@/lib/photo-store";
 import { StoredPhoto } from "@/components/StoredPhoto";
 import { SUPPLIERS, loadPreferences, useCurrency, useHydratedPreferences } from "@/lib/settings";
 import { money, totals, type Material, type Project } from "@/lib/types";
+import { aiPhotoNotice, aiPhotoSelection, MAX_JOB_PHOTOS, selectAiPhotos } from "@/lib/ai-photos";
+import { aiFailureMessage, OFFLINE_AI_MESSAGE, useOnlineStatus } from "@/lib/use-online-status";
 
 export const Route = createFileRoute("/project/$id")({
   head: () => ({
@@ -89,6 +91,7 @@ function ProjectPage() {
   const [saveFailed, setSaveFailed] = useState(false);
   const currency = useCurrency();
   const prefs = useHydratedPreferences();
+  const online = useOnlineStatus();
   const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
 
@@ -131,10 +134,10 @@ function ProjectPage() {
 
   const addPhotos = async (files: FileList | null) => {
     if (!files?.length) return;
-    const room = Math.max(0, 8 - project.photos.length);
+    const room = Math.max(0, MAX_JOB_PHOTOS - project.photos.length);
     const picked = Array.from(files).slice(0, room);
     if (!picked.length) {
-      toast.error("A job holds up to 8 photos");
+      toast.error(`A job holds up to ${MAX_JOB_PHOTOS} photos`);
       return;
     }
     try {
@@ -178,13 +181,17 @@ function ProjectPage() {
   };
 
   const runDraft = async () => {
+    if (!online) {
+      toast.error(OFFLINE_AI_MESSAGE);
+      return;
+    }
     if (!project.photos.length) {
       toast.error("Add at least one photo first");
       return;
     }
     setDrafting(true);
     try {
-      const draftPhotos = (await resolvePhotos(project.photos.slice(0, 4))).filter(Boolean);
+      const draftPhotos = (await resolvePhotos(selectAiPhotos(project.photos))).filter(Boolean);
       if (!draftPhotos.length) throw new Error("Couldn't load this job's photos on this device.");
       const units = loadPreferences().units;
       const supplierName = SUPPLIERS[supplier].label;
@@ -225,7 +232,7 @@ function ProjectPage() {
       if (keptScope) toast.info("Your edited scope was kept");
       toast.success("Draft scope added — edit anything you like");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "AI draft failed");
+      toast.error(aiFailureMessage(e, "AI draft failed"));
     } finally {
       setDrafting(false);
     }
@@ -248,6 +255,14 @@ function ProjectPage() {
     }));
   const pendingCount = project.materials.filter((m) => m.pending).length;
   const legacyAiCount = project.materials.filter((m) => m.ai && !m.pending).length;
+  const photoSelection = aiPhotoSelection(project.photos.length);
+  const setTaxRate = (lineId: "gst-hst" | "provincial", rate: number) =>
+    update((prev) => {
+      const taxLines = (prev.taxLines ?? []).map((line) =>
+        line.id === lineId ? { ...line, rate } : line,
+      );
+      return { taxLines, taxPercent: taxLines.reduce((sum, line) => sum + line.rate, 0) };
+    });
 
   return (
     <div className="min-h-screen">
@@ -319,23 +334,32 @@ function ProjectPage() {
         {/* Photos */}
         <Section title="Job photos">
           <div className="grid grid-cols-3 gap-2">
-            {project.photos.map((src, i) => (
+            {project.photos.map((src, i) => {
+              const usedByAi = photoSelection.usedIndexes.includes(i);
+              return (
               <div key={i} className="relative aspect-square">
                 <StoredPhoto
                   photo={src}
-                  alt={`Job site photo ${i + 1}`}
+                  alt={`Job site photo ${i + 1}, ${usedByAi ? "used by AI" : "not used by AI"}`}
                   className="size-full rounded-md object-cover"
                 />
+                <span className="absolute inset-x-1 bottom-1 rounded bg-background/95 px-1.5 py-1 text-center text-[11px] font-semibold text-primary">
+                  {usedByAi ? `AI photo ${i + 1}` : "Not analyzed"}
+                </span>
                 <button
-                  aria-label="Remove photo"
+                  aria-label={`Remove photo ${i + 1}`}
                   onClick={() => removePhoto(i)}
-                  className="absolute -right-2 -top-2 flex size-7 items-center justify-center rounded-full bg-foreground text-background"
+                  className="absolute -right-3 -top-3 flex size-11 items-center justify-center rounded-full bg-foreground text-background"
                 >
                   <X className="size-4" />
                 </button>
               </div>
-            ))}
+              );
+            })}
           </div>
+          <p className="mt-3 rounded-md bg-secondary p-3 text-sm font-medium leading-relaxed text-secondary-foreground">
+            {aiPhotoNotice(project.photos.length)}
+          </p>
           <input
             ref={cameraRef}
             type="file"
@@ -379,13 +403,18 @@ function ProjectPage() {
               For you only — used as context for the AI, never shown to the client.
             </p>
           </div>
-          <ClarificationsBox project={project} update={update} />
+          {!online ? (
+            <p role="status" className="mt-3 rounded-md border border-attention/50 bg-attention/10 p-3 text-sm font-medium text-attention-foreground">
+              {OFFLINE_AI_MESSAGE}
+            </p>
+          ) : null}
+          <ClarificationsBox project={project} update={update} online={online} />
 
           <Button
             variant="action"
             className="mt-2 h-14 w-full text-base"
             onClick={runDraft}
-            disabled={drafting}
+            disabled={drafting || !online}
           >
             {drafting ? (
               <Loader2 className="size-5 animate-spin" />
@@ -702,19 +731,56 @@ function ProjectPage() {
           <div className="space-y-2 text-base">
             <Row label="Materials" value={fmt(t.materials)} />
             <Row label="Labor" value={fmt(t.labor)} />
-            <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
-              <Label className="label-caps">Tax / markup %</Label>
-              <Input
-                type="number"
-                inputMode="decimal"
-                min={0}
-                value={project.taxPercent || ""}
-                onChange={(e) => update({ taxPercent: Number(e.target.value) })}
-                placeholder="0"
-                className="h-12 w-28 text-right text-base"
-              />
-            </div>
-            <Row label="Tax / markup" value={fmt(t.tax)} />
+            {project.taxLines ? (
+              <>
+                <p className="border-t border-border pt-3 text-xs leading-relaxed text-muted-foreground">
+                  Taxes are separate from markup included in material or labour prices.
+                </p>
+                {project.taxLines.map((line) => (
+                  <div className="flex items-center justify-between gap-3" key={line.id}>
+                    <Label className="label-caps" htmlFor={`tax-${line.id}`}>
+                      {line.label} %
+                    </Label>
+                    <Input
+                      id={`tax-${line.id}`}
+                      type="number"
+                      inputMode="decimal"
+                      min={0}
+                      max={100}
+                      step="0.001"
+                      value={line.rate || ""}
+                      onChange={(e) => setTaxRate(line.id, Number(e.target.value))}
+                      placeholder="0"
+                      className="h-12 w-28 text-right text-base"
+                    />
+                  </div>
+                ))}
+              </>
+            ) : (
+              <>
+                <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
+                  <Label className="label-caps" htmlFor="legacy-tax">
+                    Legacy tax / markup %
+                  </Label>
+                  <Input
+                    id="legacy-tax"
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    value={project.taxPercent || ""}
+                    onChange={(e) => update({ taxPercent: Number(e.target.value) })}
+                    placeholder="0"
+                    className="h-12 w-28 text-right text-base"
+                  />
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  This older job keeps its original combined field and total behavior.
+                </p>
+              </>
+            )}
+            {t.taxLines.map((line) => (
+              <Row key={line.id} label={`${line.label} (${line.rate}%)`} value={fmt(line.amount)} />
+            ))}
             <div className="mt-3 border-t-2 border-attention pt-4">
               <span className="block text-xs font-semibold text-muted-foreground">
                 Recommended price

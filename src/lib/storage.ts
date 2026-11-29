@@ -120,6 +120,7 @@ export const defaultContractor: Contractor = {
   email: "",
   address: "",
   license: "",
+  taxRegistration: "",
 };
 
 export function loadContractor(): Contractor {

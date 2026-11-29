@@ -73,6 +73,21 @@ function normalizeProject(raw: Record<string, unknown>): Project {
     laborHours: num(raw["laborHours"], 0),
     laborRate: num(raw["laborRate"], 0),
     taxPercent: num(raw["taxPercent"], 0),
+    // Missing taxLines must stay missing: that is what preserves legacy combined tax/markup totals.
+    ...(Array.isArray(raw["taxLines"])
+      ? {
+          taxLines: raw["taxLines"]
+            .filter((line) => line && typeof line === "object")
+            .map((line) => {
+              const value = line as Record<string, unknown>;
+              return {
+                id: value["id"] === "provincial" ? ("provincial" as const) : ("gst-hst" as const),
+                label: str(value["label"]) || "Tax",
+                rate: Math.max(0, num(value["rate"], 0)),
+              };
+            }),
+        }
+      : {}),
     // Only real image data or photo-store references are accepted as photos.
     photos: ((raw["photos"] as string[]) ?? []).filter((p) => p.startsWith("data:image/")),
   };

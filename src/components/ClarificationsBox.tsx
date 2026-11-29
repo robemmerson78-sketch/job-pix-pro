@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { askClarifications } from "@/lib/clarify.functions";
 import { resolvePhotos } from "@/lib/photo-store";
+import { selectAiPhotos } from "@/lib/ai-photos";
+import { aiFailureMessage, OFFLINE_AI_MESSAGE } from "@/lib/use-online-status";
 import { clarifyFingerprint, mergeClarifications } from "@/lib/draft-merge";
 import type { Clarification, Project } from "@/lib/types";
 
@@ -14,9 +16,11 @@ const uid = () => crypto.randomUUID();
 export function ClarificationsBox({
   project,
   update,
+  online,
 }: {
   project: Project;
   update: (patch: (prev: Project) => Partial<Project>) => void;
+  online: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   const [checked, setChecked] = useState(false);
@@ -33,12 +37,16 @@ export function ClarificationsBox({
     });
 
   const check = async () => {
+    if (!online) {
+      toast.error(OFFLINE_AI_MESSAGE);
+      return;
+    }
     setBusy(true);
     try {
       const fp = clarifyFingerprint(project);
       const { questions } = await askClarifications({
         data: {
-          photos: (await resolvePhotos(project.photos.slice(0, 4))).filter(Boolean),
+          photos: (await resolvePhotos(selectAiPhotos(project.photos))).filter(Boolean),
           notes: project.jobNotes ?? "",
           scope: project.scope,
           materials: project.materials.map((m) => ({
@@ -68,7 +76,7 @@ export function ClarificationsBox({
       }));
       setChecked(true);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Couldn't check for questions");
+      toast.error(aiFailureMessage(e, "Couldn't check for questions"));
     } finally {
       setBusy(false);
     }
@@ -82,7 +90,7 @@ export function ClarificationsBox({
         <p className="flex items-center gap-1.5 text-sm font-semibold text-primary">
           <HelpCircle className="size-4 text-ai" /> AI Clarification Questions
         </p>
-        <Button variant="secondary" size="sm" onClick={check} disabled={busy}>
+        <Button variant="secondary" size="sm" onClick={check} disabled={busy || !online}>
           {busy ? <Loader2 className="size-4 animate-spin" /> : null}
           {busy ? "Checking…" : "Check for questions"}
         </Button>

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { AppHeader } from "@/components/AppHeader";
 import { BackupSection } from "@/components/BackupSection";
+import { TaxSettingsFields } from "@/components/TaxSettingsFields";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -63,6 +64,11 @@ const FIELDS: Array<{ key: keyof Contractor; label: string; placeholder: string 
   { key: "email", label: "Email", placeholder: "danny@abccontracting.ca" },
   { key: "address", label: "Business address", placeholder: "118 Wallace Ave, Regina SK" },
   { key: "license", label: "License / reg. number", placeholder: "LIC #48-22910" },
+  {
+    key: "taxRegistration",
+    label: "GST/HST registration number (optional)",
+    placeholder: "Shown on quotes and invoices when entered",
+  },
 ];
 
 const PROBLEM_CATEGORIES = [
@@ -113,6 +119,7 @@ function Choice<T extends string>({
               : "border-border bg-background text-muted-foreground"
           }`}
           onClick={() => onChange(o.value)}
+          aria-pressed={value === o.value}
         >
           {o.label}
         </Button>
@@ -295,20 +302,6 @@ function Settings() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="label-caps" htmlFor="tax">
-                  Tax rate %
-                </Label>
-                <Input
-                  id="tax"
-                  type="number"
-                  inputMode="decimal"
-                  min={0}
-                  className="h-12"
-                  value={defaults.taxPercent || ""}
-                  onChange={(e) => setDefaults({ ...defaults, taxPercent: Number(e.target.value) })}
-                />
-              </div>
-              <div className="space-y-1.5">
                 <Label className="label-caps" htmlFor="validity">
                   Quote valid for (days)
                 </Label>
@@ -342,6 +335,7 @@ function Settings() {
                 />
               </div>
             </div>
+            <TaxSettingsFields value={defaults} onChange={setDefaults} idPrefix="defaults" />
             <div className="space-y-1.5">
               <Label className="label-caps" htmlFor="terms">
                 Payment terms
@@ -359,6 +353,11 @@ function Settings() {
             variant="action"
             className="mt-4 h-14 w-full text-base"
             onClick={() => {
+              const rates = [defaults.gstHstRate, defaults.provincialTaxRate];
+              if (rates.some((rate) => !Number.isFinite(rate) || rate < 0 || rate > 100)) {
+                toast.error("Enter tax rates between 0 and 100%.");
+                return;
+              }
               if (saveQuoteDefaults(defaults)) toast.success("Quote defaults saved");
               else toast.error("Not saved — this device's storage is full.");
             }}
@@ -406,6 +405,7 @@ function Settings() {
                         : "border-border bg-background text-muted-foreground"
                     }`}
                     onClick={() => updatePrefs({ supplier: k })}
+                    aria-pressed={prefs.supplier === k}
                   >
                     {SUPPLIERS[k].label}
                   </Button>
@@ -481,6 +481,7 @@ function Settings() {
         >
           <div className="space-y-4 rounded-lg border border-border bg-card p-5 shadow-panel">
             <Textarea
+              aria-label="What happened?"
               placeholder="What happened?"
               value={problem}
               onChange={(e) => setProblem(e.target.value)}
@@ -522,12 +523,14 @@ function Settings() {
         >
           <div className="space-y-4 rounded-lg border border-border bg-card p-5 shadow-panel">
             <Textarea
+              aria-label="Your feature idea"
               placeholder="Your idea"
               value={idea}
               onChange={(e) => setIdea(e.target.value)}
               className="min-h-20 text-base"
             />
             <Textarea
+              aria-label="Additional feature idea details (optional)"
               placeholder="Anything else to add (optional)"
               value={ideaNotes}
               onChange={(e) => setIdeaNotes(e.target.value)}

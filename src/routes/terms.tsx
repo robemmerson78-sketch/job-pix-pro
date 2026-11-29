@@ -50,7 +50,10 @@ function Terms() {
           </p>
           <p>
             You are responsible for the quotes and invoices you send. Confirm the work, quantities,
-            prices, taxes and terms before giving a document to a client.
+            prices, taxes and terms before giving a document to a client. Province selections and
+            tax rates are editable starting points, not tax advice or a determination that you must
+            register. Confirm current GST/HST and provincial tax requirements and your registration
+            number with the appropriate authority or a qualified adviser.
           </p>
           <p>
             JobPix is not a substitute for professional judgement, permits, inspections or legal and
