@@ -14,7 +14,9 @@
 - [x] AI Clarification Questions box + safer material redrafts (contractor jobs).
 - [ ] Automotive estimating (planned, decisions in chat; not started).
 - [x] Phase 1 launch hardening: AI request caps/limits, storage reliability + photos to IndexedDB, backup export/restore, accurate privacy/terms, replace deprecated draft model.
-- [ ] Phase 2: configurable Canadian tax lines and registration details with backward-compatible totals/documents.
-- [ ] Phase 2: accurate 4-of-8 photo AI disclosure and offline AI messaging.
-- [ ] Phase 2: skippable first-use setup, touched-screen accessibility, and support/legal copy review.
-- [ ] Phase 2: regression tests, typecheck, lint/build, and preview verification.
+- [x] Phase 2: configurable Canadian tax lines and registration details with backward-compatible totals/documents.
+- [x] Phase 2: accurate 4-of-8 photo AI disclosure and offline AI messaging.
+- [x] Phase 2: skippable first-use setup, touched-screen accessibility, and support/legal copy review.
+- [x] Phase 2: 55 regression tests, TypeScript, full lint (7 warnings), automatic preview build, and mobile-sized browser workflow verified.
+- [ ] Release validation: physical iPhone/Android, real AI draft/clarification, storage pressure, offline reload, print/share, and owner legal/support confirmation (needs devices/service budget/owner details).
+- [ ] Phase 3: bounded quote/invoice PDF export (deferred to preserve remaining credits for Phase 2 verification; existing Print / PDF unchanged).

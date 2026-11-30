@@ -22,7 +22,10 @@ export const OFFLINE_AI_MESSAGE =
 export function aiFailureMessage(error: unknown, fallback: string) {
   if (typeof navigator !== "undefined" && !navigator.onLine) return OFFLINE_AI_MESSAGE;
   const message = error instanceof Error ? error.message : "";
-  if (error instanceof TypeError || /failed to fetch|networkerror|network request failed/i.test(message)) {
+  if (
+    error instanceof TypeError ||
+    /failed to fetch|networkerror|network request failed/i.test(message)
+  ) {
     return "The AI service couldn't be reached. Your job is unchanged; check your connection and try again.";
   }
   return message || fallback;

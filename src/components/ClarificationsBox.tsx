@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { askClarifications } from "@/lib/clarify.functions";
 import { resolvePhotos } from "@/lib/photo-store";
-import { selectAiPhotos } from "@/lib/ai-photos";
+import { selectAiPhotos, requireLoadedAiPhotos } from "@/lib/ai-photos";
 import { aiFailureMessage, OFFLINE_AI_MESSAGE } from "@/lib/use-online-status";
 import { clarifyFingerprint, mergeClarifications } from "@/lib/draft-merge";
 import type { Clarification, Project } from "@/lib/types";
@@ -46,7 +46,7 @@ export function ClarificationsBox({
       const fp = clarifyFingerprint(project);
       const { questions } = await askClarifications({
         data: {
-          photos: (await resolvePhotos(selectAiPhotos(project.photos))).filter(Boolean),
+          photos: requireLoadedAiPhotos(await resolvePhotos(selectAiPhotos(project.photos))),
           notes: project.jobNotes ?? "",
           scope: project.scope,
           materials: project.materials.map((m) => ({

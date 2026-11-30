@@ -36,6 +36,14 @@ export function FirstUseSetup() {
   };
 
   const save = () => {
+    if (
+      ![defaults.gstHstRate, defaults.provincialTaxRate].every(
+        (rate) => Number.isFinite(rate) && rate >= 0 && rate <= 100,
+      )
+    ) {
+      toast.error("Enter tax rates between 0 and 100%.");
+      return;
+    }
     const contractor = {
       ...loadContractor(),
       business: business.trim(),

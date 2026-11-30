@@ -36,7 +36,13 @@ import { isPhotoRef, refId, resolvePhotos } from "@/lib/photo-store";
 import { StoredPhoto } from "@/components/StoredPhoto";
 import { SUPPLIERS, loadPreferences, useCurrency, useHydratedPreferences } from "@/lib/settings";
 import { money, totals, type Material, type Project } from "@/lib/types";
-import { aiPhotoNotice, aiPhotoSelection, MAX_JOB_PHOTOS, selectAiPhotos } from "@/lib/ai-photos";
+import {
+  aiPhotoNotice,
+  aiPhotoSelection,
+  MAX_JOB_PHOTOS,
+  selectAiPhotos,
+  requireLoadedAiPhotos,
+} from "@/lib/ai-photos";
 import { aiFailureMessage, OFFLINE_AI_MESSAGE, useOnlineStatus } from "@/lib/use-online-status";
 
 export const Route = createFileRoute("/project/$id")({
@@ -191,7 +197,9 @@ function ProjectPage() {
     }
     setDrafting(true);
     try {
-      const draftPhotos = (await resolvePhotos(selectAiPhotos(project.photos))).filter(Boolean);
+      const draftPhotos = requireLoadedAiPhotos(
+        await resolvePhotos(selectAiPhotos(project.photos)),
+      );
       if (!draftPhotos.length) throw new Error("Couldn't load this job's photos on this device.");
       const units = loadPreferences().units;
       const supplierName = SUPPLIERS[supplier].label;
@@ -289,6 +297,7 @@ function ProjectPage() {
         <section className="mt-4 rounded-lg border border-border bg-card p-4 shadow-panel sm:p-5">
           <Input
             value={project.name}
+            aria-label="Job name"
             onChange={(e) => update({ name: e.target.value })}
             className="h-12 border-0 px-0 text-2xl font-bold text-primary shadow-none focus-visible:ring-0"
             placeholder="Job name"
@@ -299,6 +308,7 @@ function ProjectPage() {
               <Input
                 className="h-12"
                 value={project.client}
+                aria-label="Client name"
                 onChange={(e) => update({ client: e.target.value })}
                 placeholder="Sarah Miller"
               />
@@ -308,6 +318,7 @@ function ProjectPage() {
               <Input
                 className="h-12"
                 value={project.address}
+                aria-label="Job address"
                 onChange={(e) => update({ address: e.target.value })}
                 placeholder="42 Oak St"
               />
@@ -337,23 +348,23 @@ function ProjectPage() {
             {project.photos.map((src, i) => {
               const usedByAi = photoSelection.usedIndexes.includes(i);
               return (
-              <div key={i} className="relative aspect-square">
-                <StoredPhoto
-                  photo={src}
-                  alt={`Job site photo ${i + 1}, ${usedByAi ? "used by AI" : "not used by AI"}`}
-                  className="size-full rounded-md object-cover"
-                />
-                <span className="absolute inset-x-1 bottom-1 rounded bg-background/95 px-1.5 py-1 text-center text-[11px] font-semibold text-primary">
-                  {usedByAi ? `AI photo ${i + 1}` : "Not analyzed"}
-                </span>
-                <button
-                  aria-label={`Remove photo ${i + 1}`}
-                  onClick={() => removePhoto(i)}
-                  className="absolute -right-3 -top-3 flex size-11 items-center justify-center rounded-full bg-foreground text-background"
-                >
-                  <X className="size-4" />
-                </button>
-              </div>
+                <div key={i} className="relative aspect-square">
+                  <StoredPhoto
+                    photo={src}
+                    alt={`Job site photo ${i + 1}, ${usedByAi ? "used by AI" : "not used by AI"}`}
+                    className="size-full rounded-md object-cover"
+                  />
+                  <span className="absolute inset-x-1 bottom-1 rounded bg-background/95 px-1.5 py-1 text-center text-[11px] font-semibold text-primary">
+                    {usedByAi ? `AI photo ${i + 1}` : "Not analyzed"}
+                  </span>
+                  <button
+                    aria-label={`Remove photo ${i + 1}`}
+                    onClick={() => removePhoto(i)}
+                    className="absolute -right-3 -top-3 flex size-11 items-center justify-center rounded-full bg-foreground text-background"
+                  >
+                    <X className="size-4" />
+                  </button>
+                </div>
               );
             })}
           </div>
@@ -404,7 +415,10 @@ function ProjectPage() {
             </p>
           </div>
           {!online ? (
-            <p role="status" className="mt-3 rounded-md border border-attention/50 bg-attention/10 p-3 text-sm font-medium text-attention-foreground">
+            <p
+              role="status"
+              className="mt-3 rounded-md border border-attention/50 bg-attention/10 p-3 text-sm font-medium text-attention-foreground"
+            >
               {OFFLINE_AI_MESSAGE}
             </p>
           ) : null}
@@ -437,6 +451,7 @@ function ProjectPage() {
         <Section title="Scope of work">
           <Textarea
             value={project.scope}
+            aria-label="Scope of work"
             onChange={(e) => update({ scope: e.target.value, scopeFromAi: false })}
             placeholder="Describe the work needed…"
             className="min-h-28 text-base"
@@ -446,6 +461,7 @@ function ProjectPage() {
               <div key={task.id} className="flex items-start gap-2">
                 <Textarea
                   value={task.text}
+                  aria-label="Task description"
                   onChange={(e) =>
                     update({
                       tasks: project.tasks.map((x) =>
@@ -703,6 +719,7 @@ function ProjectPage() {
                 inputMode="decimal"
                 min={0}
                 value={project.laborHours || ""}
+                aria-label="Estimated hours"
                 onChange={(e) => update({ laborHours: Number(e.target.value) })}
                 placeholder="0"
                 className="h-12 text-base"
@@ -715,6 +732,7 @@ function ProjectPage() {
                 inputMode="decimal"
                 min={0}
                 value={project.laborRate || ""}
+                aria-label="Hourly rate"
                 onChange={(e) => update({ laborRate: Number(e.target.value) })}
                 placeholder="0"
                 className="h-12 text-base"
@@ -797,6 +815,7 @@ function ProjectPage() {
               <Input
                 className="h-12 text-base"
                 value={project.paymentTerms ?? ""}
+                aria-label="Payment terms"
                 onChange={(e) => update({ paymentTerms: e.target.value })}
                 placeholder="Net 15 — payable on completion"
               />
@@ -809,6 +828,7 @@ function ProjectPage() {
                 min={0}
                 className="h-12 text-base"
                 value={project.validityDays || ""}
+                aria-label="Valid for (days)"
                 onChange={(e) => update({ validityDays: Number(e.target.value) })}
                 placeholder="30"
               />
@@ -822,6 +842,7 @@ function ProjectPage() {
                 max={100}
                 className="h-12 text-base"
                 value={project.depositPercent || ""}
+                aria-label="Deposit percent"
                 onChange={(e) => update({ depositPercent: Number(e.target.value) })}
                 placeholder="0"
               />
@@ -831,6 +852,7 @@ function ProjectPage() {
             <Label className="label-caps">Notes for the client</Label>
             <Textarea
               value={project.notes}
+              aria-label="Notes for the client"
               onChange={(e) => update({ notes: e.target.value })}
               placeholder="Timeline, exclusions, warranty…"
               className="min-h-20 text-base"

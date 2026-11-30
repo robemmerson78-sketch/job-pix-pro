@@ -2,7 +2,17 @@ export const MAX_JOB_PHOTOS = 8;
 export const MAX_AI_PHOTOS = 4;
 
 /** The single selection rule used by both AI features: the first four job photos, in display order. */
-export const selectAiPhotos = <T,>(photos: T[]): T[] => photos.slice(0, MAX_AI_PHOTOS);
+export const selectAiPhotos = <T>(photos: T[]): T[] => photos.slice(0, MAX_AI_PHOTOS);
+
+/** Never silently send fewer photos than the selection disclosed to the contractor. */
+export function requireLoadedAiPhotos(photos: string[]): string[] {
+  if (photos.some((photo) => !photo)) {
+    throw new Error(
+      "Couldn't load every selected AI photo. Your job is unchanged; restore the missing photo or remove it and try again.",
+    );
+  }
+  return photos;
+}
 
 export function aiPhotoSelection(photoCount: number) {
   const count = Math.max(0, Math.floor(photoCount));

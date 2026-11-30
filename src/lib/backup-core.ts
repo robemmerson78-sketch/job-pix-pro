@@ -26,6 +26,15 @@ const ProjectShape = z
     id: z.string().min(1),
     name: z.string(),
     photos: z.array(z.string()).default([]),
+    taxLines: z
+      .array(
+        z.object({
+          id: z.enum(["gst-hst", "provincial"]),
+          label: z.string(),
+          rate: z.number().finite().min(0).max(100),
+        }),
+      )
+      .optional(),
     tasks: z.array(z.object({ id: z.string(), text: z.string() }).passthrough()).default([]),
     materials: z
       .array(

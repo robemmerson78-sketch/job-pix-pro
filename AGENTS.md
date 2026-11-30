@@ -14,3 +14,5 @@
 - Job display photos live in IndexedDB (`src/lib/photo-store.ts`); jobs keep `idb:<id>` refs, and inline `data:` photos from older jobs stay valid. Delete a stored photo only when no job references it, so duplicated jobs keep their photos.
 - Public AI server functions must call `guardAiRequest` (`src/lib/ai-guard.ts`) first. It enforces size caps plus best-effort per-instance rate limits, because the app has no accounts or shared store.
 - All localStorage writes go through safe writers that return success. A refused save must warn the user and never throw or silently drop edits.
+- New separate-tax jobs round tax lines and totals to cents; jobs without taxLines retain their original calculation to preserve legacy quotes.
+- Both AI workflows reject missing selected photos rather than silently reducing the disclosed first-four selection.

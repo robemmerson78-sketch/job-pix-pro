@@ -139,13 +139,19 @@ export function totals(p: Project) {
     .filter(isBillable)
     .reduce((s, m) => s + (Number(m.qty) || 0) * (Number(m.price) || 0), 0);
   const labor = (Number(p.laborHours) || 0) * (Number(p.laborRate) || 0);
-  const subtotal = materials + labor;
+  const roundMoney = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
+  const subtotal = p.taxLines ? roundMoney(materials + labor) : materials + labor;
   // Missing taxLines means a pre-Phase-2 job: keep its combined tax/markup calculation exactly.
   const taxLines: CalculatedTax[] = p.taxLines
     ? p.taxLines
         .map((line) => {
           const rate = Math.max(0, Number(line.rate) || 0);
-          return { id: line.id, label: line.label, rate, amount: subtotal * (rate / 100) };
+          return {
+            id: line.id,
+            label: line.label,
+            rate,
+            amount: roundMoney(subtotal * (rate / 100)),
+          };
         })
         .filter((line) => line.rate > 0)
     : [
@@ -156,8 +162,10 @@ export function totals(p: Project) {
           amount: subtotal * (Math.max(0, Number(p.taxPercent) || 0) / 100),
         },
       ];
-  const tax = taxLines.reduce((sum, line) => sum + line.amount, 0);
-  return { materials, labor, subtotal, taxLines, tax, total: subtotal + tax };
+  const taxSum = taxLines.reduce((sum, line) => sum + line.amount, 0);
+  const tax = p.taxLines ? roundMoney(taxSum) : taxSum;
+  const total = p.taxLines ? roundMoney(subtotal + tax) : subtotal + tax;
+  return { materials, labor, subtotal, taxLines, tax, total };
 }
 
 export const money = (n: number, currency?: string) =>

@@ -1,18 +1,5 @@
 export type ProvinceCode =
-  | ""
-  | "AB"
-  | "BC"
-  | "MB"
-  | "NB"
-  | "NL"
-  | "NS"
-  | "NT"
-  | "NU"
-  | "ON"
-  | "PE"
-  | "QC"
-  | "SK"
-  | "YT";
+  "" | "AB" | "BC" | "MB" | "NB" | "NL" | "NS" | "NT" | "NU" | "ON" | "PE" | "QC" | "SK" | "YT";
 
 export interface TaxDefaults {
   province: ProvinceCode;
@@ -36,19 +23,97 @@ interface ProvinceInfo {
 
 /** Editable starting presets only; the contractor must confirm the rates that apply to each business/job. */
 const PROVINCE_INFO: Record<Exclude<ProvinceCode, "">, ProvinceInfo> = {
-  AB: { name: "Alberta", gstHstRate: 5, provincialTaxRate: 0, gstHstLabel: "GST", provincialTaxLabel: "Provincial sales tax" },
-  BC: { name: "British Columbia", gstHstRate: 5, provincialTaxRate: 7, gstHstLabel: "GST", provincialTaxLabel: "PST" },
-  MB: { name: "Manitoba", gstHstRate: 5, provincialTaxRate: 7, gstHstLabel: "GST", provincialTaxLabel: "RST" },
-  NB: { name: "New Brunswick", gstHstRate: 15, provincialTaxRate: 0, gstHstLabel: "HST", provincialTaxLabel: "Provincial sales tax" },
-  NL: { name: "Newfoundland and Labrador", gstHstRate: 15, provincialTaxRate: 0, gstHstLabel: "HST", provincialTaxLabel: "Provincial sales tax" },
-  NS: { name: "Nova Scotia", gstHstRate: 14, provincialTaxRate: 0, gstHstLabel: "HST", provincialTaxLabel: "Provincial sales tax" },
-  NT: { name: "Northwest Territories", gstHstRate: 5, provincialTaxRate: 0, gstHstLabel: "GST", provincialTaxLabel: "Provincial sales tax" },
-  NU: { name: "Nunavut", gstHstRate: 5, provincialTaxRate: 0, gstHstLabel: "GST", provincialTaxLabel: "Provincial sales tax" },
-  ON: { name: "Ontario", gstHstRate: 13, provincialTaxRate: 0, gstHstLabel: "HST", provincialTaxLabel: "Provincial sales tax" },
-  PE: { name: "Prince Edward Island", gstHstRate: 15, provincialTaxRate: 0, gstHstLabel: "HST", provincialTaxLabel: "Provincial sales tax" },
-  QC: { name: "Quebec", gstHstRate: 5, provincialTaxRate: 9.975, gstHstLabel: "GST", provincialTaxLabel: "QST" },
-  SK: { name: "Saskatchewan", gstHstRate: 5, provincialTaxRate: 6, gstHstLabel: "GST", provincialTaxLabel: "PST" },
-  YT: { name: "Yukon", gstHstRate: 5, provincialTaxRate: 0, gstHstLabel: "GST", provincialTaxLabel: "Provincial sales tax" },
+  AB: {
+    name: "Alberta",
+    gstHstRate: 5,
+    provincialTaxRate: 0,
+    gstHstLabel: "GST",
+    provincialTaxLabel: "Provincial sales tax",
+  },
+  BC: {
+    name: "British Columbia",
+    gstHstRate: 5,
+    provincialTaxRate: 7,
+    gstHstLabel: "GST",
+    provincialTaxLabel: "PST",
+  },
+  MB: {
+    name: "Manitoba",
+    gstHstRate: 5,
+    provincialTaxRate: 7,
+    gstHstLabel: "GST",
+    provincialTaxLabel: "RST",
+  },
+  NB: {
+    name: "New Brunswick",
+    gstHstRate: 15,
+    provincialTaxRate: 0,
+    gstHstLabel: "HST",
+    provincialTaxLabel: "Provincial sales tax",
+  },
+  NL: {
+    name: "Newfoundland and Labrador",
+    gstHstRate: 15,
+    provincialTaxRate: 0,
+    gstHstLabel: "HST",
+    provincialTaxLabel: "Provincial sales tax",
+  },
+  NS: {
+    name: "Nova Scotia",
+    gstHstRate: 14,
+    provincialTaxRate: 0,
+    gstHstLabel: "HST",
+    provincialTaxLabel: "Provincial sales tax",
+  },
+  NT: {
+    name: "Northwest Territories",
+    gstHstRate: 5,
+    provincialTaxRate: 0,
+    gstHstLabel: "GST",
+    provincialTaxLabel: "Provincial sales tax",
+  },
+  NU: {
+    name: "Nunavut",
+    gstHstRate: 5,
+    provincialTaxRate: 0,
+    gstHstLabel: "GST",
+    provincialTaxLabel: "Provincial sales tax",
+  },
+  ON: {
+    name: "Ontario",
+    gstHstRate: 13,
+    provincialTaxRate: 0,
+    gstHstLabel: "HST",
+    provincialTaxLabel: "Provincial sales tax",
+  },
+  PE: {
+    name: "Prince Edward Island",
+    gstHstRate: 15,
+    provincialTaxRate: 0,
+    gstHstLabel: "HST",
+    provincialTaxLabel: "Provincial sales tax",
+  },
+  QC: {
+    name: "Quebec",
+    gstHstRate: 5,
+    provincialTaxRate: 9.975,
+    gstHstLabel: "GST",
+    provincialTaxLabel: "QST",
+  },
+  SK: {
+    name: "Saskatchewan",
+    gstHstRate: 5,
+    provincialTaxRate: 6,
+    gstHstLabel: "GST",
+    provincialTaxLabel: "PST",
+  },
+  YT: {
+    name: "Yukon",
+    gstHstRate: 5,
+    provincialTaxRate: 0,
+    gstHstLabel: "GST",
+    provincialTaxLabel: "Provincial sales tax",
+  },
 };
 
 export const PROVINCE_OPTIONS: Array<{ value: ProvinceCode; label: string }> = [
