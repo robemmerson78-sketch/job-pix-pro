@@ -14,6 +14,7 @@ export default tseslint.config(
       ".nitro",
       ".tanstack",
       ".lovable",
+      ".oj-cache",
       "src/routeTree.gen.ts",
     ],
   },

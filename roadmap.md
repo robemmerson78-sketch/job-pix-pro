@@ -19,4 +19,5 @@
 - [x] Phase 2: skippable first-use setup, touched-screen accessibility, and support/legal copy review.
 - [x] Phase 2: 55 regression tests, TypeScript, full lint (7 warnings), automatic preview build, and mobile-sized browser workflow verified.
 - [ ] Release validation: physical iPhone/Android, real AI draft/clarification, storage pressure, offline reload, print/share, and owner legal/support confirmation (needs devices/service budget/owner details).
-- [ ] Phase 3: bounded quote/invoice PDF export (deferred to preserve remaining credits for Phase 2 verification; existing Print / PDF unchanged).
+- [x] Phase 2 closeout (December 2): checkpoint code intact; generated `.oj-cache` caused full lint to stall, now excluded; 60 total tests and full lint pass. No tax/photo/onboarding regression identified.
+- [x] Phase 3 starter: local quote/invoice PDF export, customer-only mapping, pagination, download/share fallback, errors/retry, and desktop/mobile-sized Chromium downloads verified. Physical-device sharing remains release validation; existing Print / PDF unchanged.

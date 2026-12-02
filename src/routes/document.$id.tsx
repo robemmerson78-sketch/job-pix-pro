@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Printer, Share2 } from "lucide-react";
+import { ArrowLeft, Download, FileDown, Printer, Share2, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,8 @@ import { getProject, loadContractor } from "@/lib/storage";
 import { useCurrency } from "@/lib/settings";
 import { isBillable, money, totals, type Contractor, type Project } from "@/lib/types";
 import { defaultContractor } from "@/lib/storage";
+import { documentFilename, documentModel } from "@/lib/document-model";
+import { deliverPdf } from "@/lib/file-delivery";
 
 export const Route = createFileRoute("/document/$id")({
   head: () => ({
@@ -36,6 +38,9 @@ function DocumentPage() {
   const [project, setProject] = useState<Project | null>(null);
   const [c, setC] = useState<Contractor>(defaultContractor);
   const currency = useCurrency();
+  const [pdf, setPdf] = useState<{ blob: Blob; filename: string } | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
   const fmt = (n: number) => money(n, currency);
 
   useEffect(() => {
@@ -75,8 +80,38 @@ function DocumentPage() {
     }
   };
 
+  const preparePdf = async () => {
+    setExporting(true);
+    setExportError("");
+    setPdf(null);
+    try {
+      const { generateDocumentPdf, documentPalette } = await import("@/lib/document-pdf");
+      const sheet = document.querySelector(".print-sheet");
+      if (!sheet) throw new Error("Couldn't find this document. Reload and try again.");
+      const model = documentModel(project, c, currency);
+      const blob = await generateDocumentPdf(model, documentPalette(sheet));
+      setPdf({ blob, filename: documentFilename(model) });
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Couldn't create the PDF. Use Print / PDF or try again.";
+      setExportError(message);
+      toast.error(message);
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const sendPdf = (shareFile: boolean) => {
+    if (!pdf) return;
+    void deliverPdf(pdf.blob, pdf.filename, shareFile).catch(() => {
+      setExportError("Couldn't save this PDF. Try Download PDF, or use Print / PDF.");
+    });
+  };
+
   return (
-    <div className="min-h-screen bg-muted/40 pb-28">
+    <div className={`min-h-screen bg-muted/40 ${pdf || exportError ? "pb-56" : "pb-28"}`}>
       <div className="no-print sticky top-0 z-20 border-b border-border bg-background/95 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-3xl items-center gap-2 px-4">
           <button
@@ -286,12 +321,43 @@ function DocumentPage() {
       </article>
 
       <div className="no-print fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/95 p-4 backdrop-blur">
-        <div className="mx-auto flex max-w-3xl gap-2">
+        {exportError ? (
+          <p role="alert" className="mx-auto mb-2 max-w-3xl text-sm text-destructive">
+            {exportError}
+          </p>
+        ) : null}
+        {pdf ? (
+          <div className="mx-auto mb-3 flex max-w-3xl flex-wrap items-center gap-2">
+            <Button variant="action" onClick={() => sendPdf(false)}>
+              <Download className="size-4" /> Download PDF
+            </Button>
+            <Button variant="secondary" onClick={() => sendPdf(true)}>
+              <Share2 className="size-4" /> Share PDF
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Close PDF actions"
+              onClick={() => setPdf(null)}
+            >
+              <X className="size-4" />
+            </Button>
+          </div>
+        ) : null}
+        <div className="mx-auto grid max-w-3xl grid-cols-2 gap-2 sm:grid-cols-3">
           <Button variant="secondary" className="h-14 flex-1 text-base" onClick={share}>
             <Share2 className="size-5" /> Share
           </Button>
           <Button variant="action" className="h-14 flex-1 text-base" onClick={() => window.print()}>
             <Printer className="size-5" /> Print / PDF
+          </Button>
+          <Button
+            variant="outline"
+            className="col-span-2 h-14 text-base sm:col-span-1"
+            disabled={exporting}
+            onClick={preparePdf}
+          >
+            <FileDown className="size-5" /> {exporting ? "Creating…" : "Export PDF"}
           </Button>
         </div>
       </div>

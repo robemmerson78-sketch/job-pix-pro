@@ -16,3 +16,4 @@
 - All localStorage writes go through safe writers that return success. A refused save must warn the user and never throw or silently drop edits.
 - New separate-tax jobs round tax lines and totals to cents; jobs without taxLines retain their original calculation to preserve legacy quotes.
 - Both AI workflows reject missing selected photos rather than silently reducing the disclosed first-four selection.
+- Client-side PDF export uses the explicit customer-facing allowlist in `document-model.ts` and the existing `totals()` calculation; dynamically load the PDF writer only on export to keep private notes out and avoid server-side PDF work.
