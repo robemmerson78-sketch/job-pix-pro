@@ -18,6 +18,8 @@ export interface Task {
 export interface Material {
   id: string;
   name: string;
+  /** Optional known supplier product page; never inferred from an AI estimate. */
+  productUrl?: string;
   qty: number;
   price: number;
   /** Untouched AI suggestion; removed once the contractor edits it. */

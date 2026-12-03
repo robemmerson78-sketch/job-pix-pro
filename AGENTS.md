@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Rules
+- Supplier search builders accept raw material names and encode once; absent names yield no link. Known RONA product links must be HTTPS product paths on RONA's exact host, otherwise use named search — avoids homepage and unsafe outbound fallbacks without catalog lookup.
 - Material ownership: `ai` = untouched AI line (replaceable on redraft), `pending` = new unconfirmed suggestion (excluded from totals/documents), no tag = contractor-owned and never changed by AI; all merging lives in the pure `src/lib/draft-merge.ts` — keeps redraft rules testable in one place.
 - Job display photos live in IndexedDB (`src/lib/photo-store.ts`); jobs keep `idb:<id>` refs, and inline `data:` photos from older jobs stay valid. Delete a stored photo only when no job references it, so duplicated jobs keep their photos.
 - Public AI server functions must call `guardAiRequest` (`src/lib/ai-guard.ts`) first. It enforces size caps plus best-effort per-instance rate limits, because the app has no accounts or shared store.

@@ -6,13 +6,31 @@ export type CurrencyCode = "CAD" | "USD";
 export type UnitSystem = "imperial" | "metric";
 export type SupplierKey = "homehardware" | "rona" | "homedepot";
 
-export const SUPPLIERS: Record<SupplierKey, { label: string; search: (q: string) => string }> = {
+/** Search builders receive raw names and encode them exactly once. Empty names have no link. */
+export const SUPPLIERS: Record<
+  SupplierKey,
+  { label: string; search: (q?: string | null) => string | undefined }
+> = {
   homehardware: {
     label: "Home Hardware Building Centre",
-    search: (q) => `https://www.homehardware.ca/en/search/?q=${q}`,
+    search: (q) =>
+      q?.trim()
+        ? `https://www.homehardware.ca/en/search/?q=${encodeURIComponent(q.trim())}`
+        : undefined,
   },
-  rona: { label: "RONA", search: (q) => `https://www.rona.ca/en/search/?query=${q}` },
-  homedepot: { label: "Home Depot", search: (q) => `https://www.homedepot.ca/search?q=${q}` },
+  rona: {
+    label: "RONA",
+    // Same public route and parameters as RONA's own search bar (verified December 2026).
+    search: (q) =>
+      q?.trim()
+        ? `https://www.rona.ca/webapp/wcs/stores/servlet/RonaAjaxCatalogSearchView?catalogId=10051&keywords=${encodeURIComponent(q.trim())}&langId=-1&searchKey=RonaEN&storeId=10151&urlLangId=-1`
+        : undefined,
+  },
+  homedepot: {
+    label: "Home Depot",
+    search: (q) =>
+      q?.trim() ? `https://www.homedepot.ca/search?q=${encodeURIComponent(q.trim())}` : undefined,
+  },
 };
 export const SUPPLIER_KEYS = Object.keys(SUPPLIERS) as SupplierKey[];
 

@@ -164,5 +164,26 @@ export function fileToCompressedDataUrl(file: File, max = 1024): Promise<string>
 }
 
 /** Search link for one material at the job's single pricing supplier. */
-export const supplierSearchUrl = (term: string, supplier: SupplierKey) =>
-  SUPPLIERS[supplier].search(encodeURIComponent(term.trim()));
+export function supplierSearchUrl(
+  term: string | null | undefined,
+  supplier: SupplierKey,
+  productUrl?: string,
+): string | undefined {
+  if (supplier === "rona" && typeof productUrl === "string" && productUrl) {
+    try {
+      const url = new URL(productUrl);
+      if (
+        url.protocol === "https:" &&
+        (url.hostname === "www.rona.ca" || url.hostname === "rona.ca") &&
+        !url.username &&
+        !url.password &&
+        !url.port &&
+        /^\/en\/product\/[^/]+\/?$/.test(url.pathname)
+      )
+        return url.href;
+    } catch {
+      // Invalid/non-product links must fall back to a named search, never a homepage.
+    }
+  }
+  return SUPPLIERS[supplier].search(term);
+}

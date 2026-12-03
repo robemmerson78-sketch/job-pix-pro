@@ -514,134 +514,141 @@ function ProjectPage() {
             </p>
           ) : null}
           <div className="space-y-3">
-            {project.materials.map((m) => (
-              <div
-                key={m.id}
-                className={`rounded-lg border p-3 ${m.pending ? "border-dashed border-ai/60 bg-secondary/30" : "border-border"} ${m.excluded ? "opacity-70" : ""}`}
-              >
-                {m.ai ? (
-                  <div className="mb-2 flex items-center justify-between gap-2">
-                    <span className="rounded bg-secondary px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-secondary-foreground">
-                      {m.pending ? "AI suggestion — not confirmed" : "AI suggestion — review"}
-                    </span>
-                    <Button size="sm" variant="secondary" onClick={() => setMaterial(m.id, {})}>
-                      <Check className="size-4" /> Confirm
-                    </Button>
-                  </div>
-                ) : null}
-                <div className="flex items-start gap-2">
-                  <Input
-                    value={m.name}
-                    onChange={(e) => setMaterial(m.id, { name: e.target.value })}
-                    placeholder="Material name"
-                    className="h-11 flex-1 text-base"
-                  />
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="size-11 shrink-0 text-muted-foreground"
-                    aria-label="Delete material"
-                    onClick={() =>
-                      update((prev) => ({ materials: prev.materials.filter((x) => x.id !== m.id) }))
-                    }
-                  >
-                    <Trash2 className="size-5" />
-                  </Button>
-                </div>
-                {m.aiSuggestedPrice !== undefined ? (
-                  <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md bg-attention/10 p-2 text-sm">
-                    <span className="text-attention-foreground">
-                      AI price changed {fmt(m.price || 0)} → {fmt(m.aiSuggestedPrice)}
-                    </span>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setMaterial(m.id, { price: m.price })}
-                    >
-                      Keep {fmt(m.price || 0)}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setMaterial(m.id, { price: m.aiSuggestedPrice ?? m.price })}
-                    >
-                      Use {fmt(m.aiSuggestedPrice)}
-                    </Button>
-                  </div>
-                ) : null}
-                <div className="mt-2 grid grid-cols-[5rem_1fr_auto] items-end gap-2">
-                  <div className="space-y-1">
-                    <Label className="label-caps">Qty</Label>
-                    <Input
-                      type="number"
-                      inputMode="decimal"
-                      min={0}
-                      value={m.qty}
-                      onChange={(e) => setMaterial(m.id, { qty: Number(e.target.value) })}
-                      className="h-11 text-base"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Label className="label-caps">Unit price</Label>
-                    <Input
-                      type="number"
-                      inputMode="decimal"
-                      min={0}
-                      step="0.01"
-                      value={m.price || ""}
-                      onChange={(e) => setMaterial(m.id, { price: Number(e.target.value) })}
-                      placeholder="0.00"
-                      className="h-11 text-base"
-                    />
-                  </div>
-                  <Button
-                    variant="secondary"
-                    className="h-11"
-                    disabled={!m.name.trim()}
-                    asChild={!!m.name.trim()}
-                  >
-                    {m.name.trim() ? (
-                      <a
-                        href={supplierSearchUrl(m.name, supplier)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`Check price at ${SUPPLIERS[supplier].label}`}
-                      >
-                        <Search className="size-4" /> Check price
-                      </a>
-                    ) : (
-                      <>
-                        <Search className="size-4" /> Check price
-                      </>
-                    )}
-                  </Button>
-                </div>
-                <div className="mt-2 flex items-center justify-between gap-2">
-                  <label className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <input
-                      type="checkbox"
-                      className="size-4 accent-primary"
-                      checked={!!m.excluded}
-                      onChange={(e) =>
-                        setMaterial(m.id, { excluded: e.target.checked || undefined })
-                      }
-                    />
-                    Already owned — don't charge
-                  </label>
-                  <p className="text-right text-base font-bold text-primary">
-                    {m.excluded ? (
-                      <span className="text-sm font-medium text-muted-foreground">Not charged</span>
-                    ) : m.pending ? (
-                      <span className="text-sm font-medium text-muted-foreground">
-                        {fmt((m.qty || 0) * (m.price || 0))} · not in quote
+            {project.materials.map((m) => {
+              const priceUrl = supplierSearchUrl(m.name, supplier, m.productUrl);
+              return (
+                <div
+                  key={m.id}
+                  className={`rounded-lg border p-3 ${m.pending ? "border-dashed border-ai/60 bg-secondary/30" : "border-border"} ${m.excluded ? "opacity-70" : ""}`}
+                >
+                  {m.ai ? (
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <span className="rounded bg-secondary px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-secondary-foreground">
+                        {m.pending ? "AI suggestion — not confirmed" : "AI suggestion — review"}
                       </span>
-                    ) : (
-                      fmt((m.qty || 0) * (m.price || 0))
-                    )}
-                  </p>
+                      <Button size="sm" variant="secondary" onClick={() => setMaterial(m.id, {})}>
+                        <Check className="size-4" /> Confirm
+                      </Button>
+                    </div>
+                  ) : null}
+                  <div className="flex items-start gap-2">
+                    <Input
+                      value={m.name}
+                      onChange={(e) => setMaterial(m.id, { name: e.target.value })}
+                      placeholder="Material name"
+                      className="h-11 flex-1 text-base"
+                    />
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-11 shrink-0 text-muted-foreground"
+                      aria-label="Delete material"
+                      onClick={() =>
+                        update((prev) => ({
+                          materials: prev.materials.filter((x) => x.id !== m.id),
+                        }))
+                      }
+                    >
+                      <Trash2 className="size-5" />
+                    </Button>
+                  </div>
+                  {m.aiSuggestedPrice !== undefined ? (
+                    <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md bg-attention/10 p-2 text-sm">
+                      <span className="text-attention-foreground">
+                        AI price changed {fmt(m.price || 0)} → {fmt(m.aiSuggestedPrice)}
+                      </span>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setMaterial(m.id, { price: m.price })}
+                      >
+                        Keep {fmt(m.price || 0)}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setMaterial(m.id, { price: m.aiSuggestedPrice ?? m.price })}
+                      >
+                        Use {fmt(m.aiSuggestedPrice)}
+                      </Button>
+                    </div>
+                  ) : null}
+                  <div className="mt-2 grid grid-cols-[5rem_1fr_auto] items-end gap-2">
+                    <div className="space-y-1">
+                      <Label className="label-caps">Qty</Label>
+                      <Input
+                        type="number"
+                        inputMode="decimal"
+                        min={0}
+                        value={m.qty}
+                        onChange={(e) => setMaterial(m.id, { qty: Number(e.target.value) })}
+                        className="h-11 text-base"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="label-caps">Unit price</Label>
+                      <Input
+                        type="number"
+                        inputMode="decimal"
+                        min={0}
+                        step="0.01"
+                        value={m.price || ""}
+                        onChange={(e) => setMaterial(m.id, { price: Number(e.target.value) })}
+                        placeholder="0.00"
+                        className="h-11 text-base"
+                      />
+                    </div>
+                    <Button
+                      variant="secondary"
+                      className="h-11"
+                      disabled={!priceUrl}
+                      asChild={!!priceUrl}
+                    >
+                      {priceUrl ? (
+                        <a
+                          href={priceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`Check price at ${SUPPLIERS[supplier].label}`}
+                        >
+                          <Search className="size-4" /> Check price
+                        </a>
+                      ) : (
+                        <>
+                          <Search className="size-4" /> Check price
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                  <div className="mt-2 flex items-center justify-between gap-2">
+                    <label className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <input
+                        type="checkbox"
+                        className="size-4 accent-primary"
+                        checked={!!m.excluded}
+                        onChange={(e) =>
+                          setMaterial(m.id, { excluded: e.target.checked || undefined })
+                        }
+                      />
+                      Already owned — don't charge
+                    </label>
+                    <p className="text-right text-base font-bold text-primary">
+                      {m.excluded ? (
+                        <span className="text-sm font-medium text-muted-foreground">
+                          Not charged
+                        </span>
+                      ) : m.pending ? (
+                        <span className="text-sm font-medium text-muted-foreground">
+                          {fmt((m.qty || 0) * (m.price || 0))} · not in quote
+                        </span>
+                      ) : (
+                        fmt((m.qty || 0) * (m.price || 0))
+                      )}
+                    </p>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
           {project.pendingDuplicates?.length ? (
             <div className="mt-4 rounded-lg border border-attention/50 bg-attention/10 p-3">
